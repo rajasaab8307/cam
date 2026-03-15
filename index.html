@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>DocScan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c28;--surface3:#252535;
+  --border:rgba(255,255,255,0.07);--accent:#4f8ef7;--accent2:#7c5cfc;
+  --glow:rgba(79,142,247,0.28);--green:#22d07a;--red:#f75c5c;--amber:#f7a94f;
+  --text:#f0f0f8;--text2:#8888a8;--text3:#55556a;
+  --r:18px;--rs:10px;--nav:72px;--hdr:60px;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;touch-action:manipulation;}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── HEADER ── */
+.hdr{
+  height:calc(var(--hdr) + var(--safe-t));
+  padding-top:var(--safe-t);
+  display:flex;align-items:center;justify-content:space-between;
+  padding-left:calc(16px + var(--safe-l));
+  padding-right:calc(16px + var(--safe-r));
+  background:rgba(10,10,15,0.96);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);z-index:60;flex-shrink:0;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 18px var(--glow);}
+.logo-text{font-size:17px;font-weight:700;letter-spacing:-.3px;}
+.logo-text b{color:var(--accent);}
+.db-btn{display:flex;align-items:center;gap:7px;padding:8px 14px;background:var(--surface2);border:1.5px solid var(--border);border-radius:50px;font-family:var(--font);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;min-height:44px;min-width:44px;}
+.db-btn.on{color:var(--accent);border-color:rgba(79,142,247,0.35);}
+.db-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0;}
+.db-btn.on .db-dot{background:var(--green);}
+
+/* ── SCREENS ── */
+.screens{flex:1;overflow:hidden;position:relative;}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;transform:translateY(10px);overflow:hidden;}
+.scr.active{opacity:1;pointer-events:all;transform:none;}
+
+/* ── NAV ── */
+.nav{
+  height:calc(var(--nav) + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  padding-left:var(--safe-l);padding-right:var(--safe-r);
+  display:flex;align-items:center;
+  background:rgba(10,10,15,0.97);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);flex-shrink:0;z-index:60;
+}
+.nav-i{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;background:none;border:none;color:var(--text3);font-family:var(--font);font-size:10.5px;font-weight:500;cursor:pointer;min-height:44px;position:relative;transition:color .2s;}
+.nav-i .icon{font-size:21px;line-height:1;}
+.nav-i.active{color:var(--accent);}
+.nav-i.active::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:3px;background:var(--accent);border-radius:0 0 3px 3px;}
+.scan-fab{flex:1.3;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding-top:2px;}
+.scan-circle{width:54px;height:54px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 0 28px var(--glow),0 6px 20px rgba(0,0,0,.5);margin-top:-16px;border:3px solid var(--bg);transition:transform .15s,box-shadow .15s;}
+.scan-fab:active .scan-circle{transform:scale(.91);box-shadow:0 0 14px var(--glow);}
+.scan-lbl{font-size:10.5px;font-weight:600;color:var(--accent);}
+
+/* ── HOME ── */
+#scr-home{background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+#scr-home::-webkit-scrollbar{display:none;}
+.home-wrap{padding:16px calc(16px + var(--safe-l)) 24px calc(16px + var(--safe-r));}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:13px 10px;}
+.stat-v{font-size:24px;font-weight:700;line-height:1;}
+.stat-l{font-size:10px;color:var(--text3);font-weight:600;margin-top:3px;text-transform:uppercase;letter-spacing:.5px;}
+.stat:nth-child(1) .stat-v{color:var(--accent);}
+.stat:nth-child(2) .stat-v{color:var(--green);}
+.stat:nth-child(3) .stat-v{color:var(--accent2);}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.sec-ttl{font-size:15px;font-weight:600;}
+.sec-act{font-size:13px;color:var(--accent);font-weight:500;min-height:44px;display:flex;align-items:center;padding:0 4px;cursor:pointer;}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:22px;}
+.qc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:15px;display:flex;flex-direction:column;gap:8px;cursor:pointer;min-height:44px;transition:background .15s,transform .15s;}
+.qc:active{transform:scale(.96);background:var(--surface2);}
+.qc-icon{font-size:22px;}
+.qc-ttl{font-size:13px;font-weight:600;}
+.qc-sub{font-size:11px;color:var(--text3);line-height:1.4;}
+
+/* ── DOC LIST ITEM ── */
+.di{background:var(--surface);border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:6px;min-height:72px;transition:background .15s;}
+.di:active{background:var(--surface2);}
+.di-thumb{width:40px;height:50px;background:var(--surface2);border-radius:5px;overflow:hidden;flex-shrink:0;position:relative;border:1px solid var(--border);}
+.di-thumb img{width:100%;height:100%;object-fit:cover;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);position:absolute;top:2px;right:2px;}
+.di-info{flex:1;min-width:0;}
+.di-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.di-meta{font-size:11.5px;color:var(--text3);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;}
+.di-acts{display:flex;gap:6px;flex-shrink:0;}
+.da{width:36px;height:36px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;min-width:44px;min-height:44px;}
+.da:active{background:var(--surface3);}
+
+/* ── SCAN SCREEN ── */
+#scr-scan{background:#000;}
+.filter-bar{display:flex;gap:7px;padding:10px 16px;overflow-x:auto;background:rgba(0,0,0,.88);scrollbar-width:none;flex-shrink:0;}
+.filter-bar::-webkit-scrollbar{display:none;}
+.fp{flex-shrink:0;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);cursor:pointer;min-height:36px;transition:all .15s;}
+.fp.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.cam-view{flex:1;position:relative;overflow:hidden;background:#000;}
+#cam-vid{width:100%;height:100%;object-fit:cover;display:none;}
+/* Auto-crop overlay canvas */
+#crop-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.cam-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.5);pointer-events:none;}
+.no-cam{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:36px;background:rgba(0,0,0,.9);z-index:5;}
+.no-cam.show{display:flex;}
+.cam-ctrls{display:flex;align-items:center;justify-content:space-around;padding:14px 24px 18px;background:rgba(0,0,0,.94);flex-shrink:0;}
+.cam-btn{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;color:#fff;min-width:44px;min-height:44px;transition:all .15s;}
+.cam-btn:active{transform:scale(.91);background:rgba(255,255,255,.2);}
+.shutter{width:70px;height:70px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 24px rgba(255,255,255,.2);min-width:44px;min-height:44px;transition:transform .12s;}
+.shutter:active{transform:scale(.91);}
+.shutter-i{width:54px;height:54px;border-radius:50%;background:#fff;border:2px solid #ddd;}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;}
+.flash.go{animation:fl .28s ease-out forwards;}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+
+/* ── CROP EDITOR SCREEN ── */
+#scr-crop{background:#111;overflow:hidden;}
+.crop-hdr{padding:10px 16px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.9);border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0;}
+.crop-title{flex:1;font-size:15px;font-weight:600;color:#fff;}
+.crop-hint-bar{padding:8px 16px;background:rgba(79,142,247,.12);border-bottom:1px solid rgba(79,142,247,.2);font-size:12px;color:rgba(255,255,255,.6);text-align:center;flex-shrink:0;}
+.crop-canvas-wrap{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;}
+#crop-canvas{max-width:100%;max-height:100%;display:block;}
+/* Corner handles */
+.handle{position:absolute;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;z-index:10;}
+.handle::after{content:'';width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.6);}
+.handle:active{cursor:grabbing;}
+/* SVG crop lines */
+#crop-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.crop-actions{display:flex;gap:10px;padding:14px 16px;background:rgba(0,0,0,.9);border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;}
+
+/* ── DOCS SCREEN ── */
+#scr-docs{background:var(--bg);overflow:hidden;display:flex;flex-direction:column;}
+.docs-toolbar{padding:12px 16px 9px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;}
+.srch{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 14px;}
+.srch input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:14px;}
+.srch input::placeholder{color:var(--text3);}
+.sort-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+.sort-row::-webkit-scrollbar{display:none;}
+.sc{flex-shrink:0;padding:7px 13px;border-radius:20px;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--border);color:var(--text3);cursor:pointer;min-height:36px;transition:all .15s;}
+.sc.active{background:var(--surface2);border-color:var(--accent);color:var(--accent);}
+.docs-list{flex:1;overflow-y:auto;padding:9px 16px 20px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.docs-list::-webkit-scrollbar{display:none;}
+
+/* ── PREVIEW ── */
+#scr-prev{background:var(--bg);}
+.prev-hdr{padding:12px 16px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.back-btn{width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;min-width:44px;min-height:44px;}
+.prev-title{flex:1;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prev-badge{padding:4px 10px;border-radius:20px;background:var(--surface2);font-size:11.5px;color:var(--text2);font-family:var(--mono);flex-shrink:0;}
+.prev-body{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;}
+.prev-body::-webkit-scrollbar{display:none;}
+.pg{border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.6);position:relative;}
+.pg img{width:100%;display:block;}
+.pg-num{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);border-radius:6px;padding:3px 8px;font-size:11px;font-family:var(--mono);color:rgba(255,255,255,.8);}
+.prev-ftr{padding:12px 16px 16px;display:flex;gap:9px;border-top:1px solid var(--border);flex-shrink:0;}
+
+/* ── SETTINGS ── */
+#scr-set{background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+#scr-set::-webkit-scrollbar{display:none;}
+.set-wrap{padding:16px;}
+.set-lbl{font-size:10.5px;font-weight:700;color:var(--text3);letter-spacing:.7px;text-transform:uppercase;margin:14px 0 7px 4px;}
+.set-card{background:var(--surface);border-radius:var(--rs);border:1px solid var(--border);overflow:hidden;margin-bottom:4px;}
+.set-row{display:flex;align-items:center;gap:13px;padding:14px 16px;cursor:pointer;min-height:56px;transition:background .15s;}
+.set-row:not(:last-child){border-bottom:1px solid var(--border);}
+.set-row:active{background:var(--surface2);}
+.set-icon{font-size:19px;width:26px;text-align:center;flex-shrink:0;}
+.set-info{flex:1;}
+.set-ttl{font-size:14px;font-weight:500;}
+.set-sub{font-size:12px;color:var(--text3);margin-top:1px;}
+.set-r{color:var(--text3);font-size:13px;}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--surface3);border:none;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0;}
+.tog.on{background:var(--accent);}
+.tog::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .22s;box-shadow:0 1px 4px rgba(0,0,0,.35);}
+.tog.on::after{left:21px;}
+
+/* ── BUTTONS ── */
+.btn{flex:1;padding:14px;border-radius:13px;border:none;font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;transition:all .15s;}
+.btn.sec{background:var(--surface);color:var(--text);border:1px solid var(--border);}
+.btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 18px var(--glow);}
+.btn.sml{min-height:42px;padding:10px 16px;font-size:13px;}
+.btn:disabled{opacity:.45;pointer-events:none;}
+.btn:active{transform:scale(.96);}
+
+/* ── SHEET ── */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;opacity:0;pointer-events:none;transition:opacity .24s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+.sheet-bg.show{opacity:1;pointer-events:all;}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:22px 22px 0 0;border-top:1px solid var(--border);padding:14px 16px calc(20px + var(--safe-b));z-index:101;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.sheet-bg.show .sheet{transform:none;}
+.sh-handle{width:36px;height:4px;background:var(--surface3);border-radius:2px;margin:0 auto 18px;}
+.sh-title{font-size:16px;font-weight:600;margin-bottom:15px;}
+.sh-lbl{font-size:12px;color:var(--text3);font-weight:500;display:block;margin-bottom:6px;}
+.sh-inp{background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;color:var(--text);font-family:var(--font);font-size:15px;outline:none;transition:border-color .2s;width:100%;margin-bottom:14px;}
+.sh-inp:focus{border-color:var(--accent);}
+.sh-btns{display:flex;gap:9px;}
+.prog-wrap{margin-bottom:13px;}
+.prog-lbl{font-size:12px;color:var(--text3);margin-bottom:5px;}
+.prog-bar{height:4px;border-radius:2px;background:var(--surface3);overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .3s;}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:150;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .24s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.modal-bg.show{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px 22px;width:100%;max-width:400px;transform:scale(.93);transition:transform .24s;}
+.modal-bg.show .modal{transform:none;}
+.m-icon{font-size:38px;text-align:center;margin-bottom:14px;}
+.m-title{font-size:20px;font-weight:700;text-align:center;margin-bottom:7px;}
+.m-sub{font-size:13px;color:var(--text2);text-align:center;line-height:1.55;margin-bottom:20px;}
+.m-lbl{font-size:12px;color:var(--text3);font-weight:500;display:block;margin-bottom:6px;}
+.m-inp{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;transition:border-color .2s;margin-bottom:11px;}
+.m-inp:focus{border-color:var(--accent);}
+.m-hint{font-size:11.5px;color:var(--text3);margin-bottom:16px;line-height:1.7;background:var(--surface2);border-radius:9px;padding:11px 13px;}
+.m-hint a{color:var(--accent);text-decoration:none;}
+.m-hint code{color:var(--accent2);font-family:var(--mono);font-size:10.5px;background:rgba(124,92,252,.12);padding:1px 5px;border-radius:3px;}
+.m-btns{display:flex;flex-direction:column;gap:8px;}
+.m-dis{font-size:12px;color:var(--red);text-align:center;cursor:pointer;padding:10px;min-height:44px;display:flex;align-items:center;justify-content:center;}
+
+/* ── TOAST ── */
+.toasts{position:fixed;top:calc(var(--hdr) + var(--safe-t) + 8px);left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;}
+.toast{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:10px 18px;font-size:13px;font-weight:500;box-shadow:0 8px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(-7px) scale(.95);transition:all .22s;white-space:nowrap;max-width:90vw;text-overflow:ellipsis;overflow:hidden;}
+.toast.show{opacity:1;transform:none;}
+.toast.ok{border-color:rgba(34,208,122,.4);}
+.toast.err{border-color:rgba(247,92,92,.4);}
+.toast.inf{border-color:rgba(79,142,247,.3);}
+
+/* ── EMPTY ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 24px;text-align:center;gap:11px;}
+.empty-icon{font-size:48px;opacity:.28;}
+.empty-ttl{font-size:16px;font-weight:600;color:var(--text2);}
+.empty-sub{font-size:13px;color:var(--text3);line-height:1.5;}
+
+/* ── SPINNER ── */
+.spin{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:rot .65s linear infinite;display:inline-block;}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+canvas#tmp{display:none;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="logo">
+      <div class="logo-mark">📄</div>
+      <span class="logo-text">Doc<b>Scan</b></span>
+    </div>
+    <button class="db-btn" id="db-btn" onclick="openDbModal()">
+      <span class="db-dot" id="db-dot"></span>
+      <span id="db-lbl">Dropbox</span>
+    </button>
+  </header>
+
+  <!-- SCREENS -->
+  <div class="screens">
+
+    <!-- HOME -->
+    <div class="scr active" id="scr-home">
+      <div class="home-wrap">
+        <div class="stats">
+          <div class="stat"><div class="stat-v" id="s-docs">0</div><div class="stat-l">Docs</div></div>
+          <div class="stat"><div class="stat-v" id="s-pages">0</div><div class="stat-l">Pages</div></div>
+          <div class="stat"><div class="stat-v" id="s-sync">0</div><div class="stat-l">Synced</div></div>
+        </div>
+        <div class="qg">
+          <div class="qc" onclick="goScan()"><div class="qc-icon">📷</div><div class="qc-ttl">Scan</div><div class="qc-sub">Camera scan</div></div>
+          <div class="qc" onclick="importGallery()"><div class="qc-icon">🖼️</div><div class="qc-ttl">Import</div><div class="qc-sub">From gallery</div></div>
+          <div class="qc" onclick="syncAll()"><div class="qc-icon">☁️</div><div class="qc-ttl">Sync All</div><div class="qc-sub">Upload pending</div></div>
+          <div class="qc" onclick="goTab('docs')"><div class="qc-icon">📁</div><div class="qc-ttl">All Docs</div><div class="qc-sub">Browse files</div></div>
+        </div>
+        <div class="sec-hdr">
+          <span class="sec-ttl">Recent</span>
+          <span class="sec-act" onclick="goTab('docs')">See all</span>
+        </div>
+        <div id="home-list"></div>
+      </div>
+    </div>
+
+    <!-- SCAN -->
+    <div class="scr" id="scr-scan">
+      <div class="filter-bar">
+        <div class="fp active" data-f="original" onclick="setFilter(this)">Original</div>
+        <div class="fp" data-f="enhanced" onclick="setFilter(this)">Enhanced</div>
+        <div class="fp" data-f="bw" onclick="setFilter(this)">B&amp;W</div>
+        <div class="fp" data-f="grayscale" onclick="setFilter(this)">Grayscale</div>
+        <div class="fp" data-f="magic" onclick="setFilter(this)">Magic</div>
+      </div>
+      <div class="cam-view">
+        <video id="cam-vid" autoplay playsinline muted></video>
+        <canvas id="crop-overlay"></canvas>
+        <div class="cam-hint" id="cam-hint">Hold steady — detecting document…</div>
+        <div class="no-cam" id="no-cam">
+          <div style="font-size:46px;opacity:.35">📷</div>
+          <div style="font-size:15px;font-weight:600;color:var(--text)">Camera permission needed</div>
+          <div style="font-size:12px;color:var(--text3);line-height:1.5;max-width:240px">Allow camera access to scan documents, or import images from gallery</div>
+          <button class="btn pri sml" style="flex:none;width:auto;padding:12px 22px;margin-top:4px" onclick="startCam()">Enable Camera</button>
+          <button class="btn sec sml" style="flex:none;width:auto;padding:10px 18px" onclick="importGallery()">Import from Gallery</button>
+        </div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <div class="cam-ctrls">
+        <div class="cam-btn" onclick="importGallery()">🖼️</div>
+        <div class="shutter" onclick="capturePhoto()"><div class="shutter-i"></div></div>
+        <div class="cam-btn" onclick="flipCam()">🔄</div>
+      </div>
+    </div>
+
+    <!-- CROP EDITOR -->
+    <div class="scr" id="scr-crop">
+      <div class="crop-hdr">
+        <button class="btn sec sml" style="flex:none;width:auto" onclick="cancelCrop()">✕ Cancel</button>
+        <span class="crop-title">Adjust Crop</span>
+        <button class="btn pri sml" style="flex:none;width:auto" onclick="applyCrop()">✓ Apply</button>
+      </div>
+      <div class="crop-hint-bar">Drag the corner handles to adjust the crop area</div>
+      <div class="crop-canvas-wrap" id="crop-wrap">
+        <canvas id="crop-canvas"></canvas>
+        <svg id="crop-lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div class="handle" id="h-tl" data-h="tl"></div>
+        <div class="handle" id="h-tr" data-h="tr"></div>
+        <div class="handle" id="h-bl" data-h="bl"></div>
+        <div class="handle" id="h-br" data-h="br"></div>
+      </div>
+      <div class="crop-actions">
+        <button class="btn sec" onclick="resetCrop()">↺ Reset</button>
+        <button class="btn pri" onclick="applyCrop()">✓ Apply &amp; Continue</button>
+      </div>
+    </div>
+
+    <!-- DOCS -->
+    <div class="scr" id="scr-docs">
+      <div class="docs-toolbar">
+        <div class="srch">
+          <span style="color:var(--text3);font-size:16px">🔍</span>
+          <input type="text" placeholder="Search documents…" id="srch-in" oninput="filterDocs()">
+        </div>
+        <div class="sort-row">
+          <div class="sc active" data-s="date" onclick="setSort(this)">Recent</div>
+          <div class="sc" data-s="name" onclick="setSort(this)">Name</div>
+          <div class="sc" data-s="pages" onclick="setSort(this)">Pages</div>
+          <div class="sc" data-s="synced" onclick="setSort(this)">Synced</div>
+        </div>
+      </div>
+      <div class="docs-list" id="docs-list"></div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="scr" id="scr-prev">
+      <div class="prev-hdr">
+        <div class="back-btn" onclick="closePrev()">←</div>
+        <div class="prev-title" id="prev-ttl">Document</div>
+        <div class="prev-badge" id="prev-badge">1 page</div>
+      </div>
+      <div class="prev-body" id="prev-body"></div>
+      <div class="prev-ftr">
+        <button class="btn sec" onclick="shareDoc()">📤 Share</button>
+        <button class="btn pri" id="prev-upload-btn" onclick="uploadCurrent()">☁️ Dropbox</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="scr" id="scr-set">
+      <div class="set-wrap">
+        <div class="set-lbl">Dropbox</div>
+        <div class="set-card">
+          <div class="set-row" onclick="openDbModal()">
+            <div class="set-icon">🔗</div>
+            <div class="set-info"><div class="set-ttl">Connect Account</div><div class="set-sub" id="db-status-sub">Not connected</div></div>
+            <div class="set-r" id="db-status-ic">›</div>
+          </div>
+          <div class="set-row">
+            <div class="set-icon">📂</div>
+            <div class="set-info"><div class="set-ttl">Upload Folder</div><div class="set-sub">/DocScan/</div></div>
+          </div>
+          <div class="set-row" onclick="togAutoSync()">
+            <div class="set-icon">🔄</div>
+            <div class="set-info"><div class="set-ttl">Auto Sync</div><div class="set-sub">Upload after each scan</div></div>
+            <button class="tog" id="tog-sync"></button>
+          </div>
+        </div>
+        <div class="set-lbl">Scanning</div>
+        <div class="set-card">
+          <div class="set-row" onclick="togAutoCrop()">
+            <div class="set-icon">✂️</div>
+            <div class="set-info"><div class="set-ttl">Auto Crop</div><div class="set-sub">Detect & crop document edges</div></div>
+            <button class="tog on" id="tog-crop"></button>
+          </div>
+          <div class="set-row" onclick="togPerspective()">
+            <div class="set-icon">🔲</div>
+            <div class="set-info"><div class="set-ttl">Perspective Fix</div><div class="set-sub">Straighten skewed documents</div></div>
+            <button class="tog on" id="tog-persp"></button>
+          </div>
+        </div>
+        <div class="set-lbl">Storage</div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-icon">💾</div>
+            <div class="set-info"><div class="set-ttl">Local Storage</div><div class="set-sub" id="storage-sub">Calculating…</div></div>
+          </div>
+          <div class="set-row" onclick="clearAll()">
+            <div class="set-icon">🗑️</div>
+            <div class="set-info"><div class="set-ttl" style="color:var(--red)">Clear All Documents</div><div class="set-sub">Remove all scans from device</div></div>
+          </div>
+        </div>
+        <div class="set-lbl">About</div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="set-icon">ℹ️</div>
+            <div class="set-info"><div class="set-ttl">DocScan</div><div class="set-sub">v2.0 — Auto-crop & mobile optimized</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <button class="nav-i active" id="nav-home" onclick="goTab('home')"><span class="icon">🏠</span><span>Home</span></button>
+    <div class="scan-fab" onclick="goScan()"><div class="scan-circle">📷</div><span class="scan-lbl">Scan</span></div>
+    <button class="nav-i" id="nav-docs" onclick="goTab('docs')"><span class="icon">📁</span><span>Docs</span></button>
+    <button class="nav-i" id="nav-set" onclick="goTab('set')"><span class="icon">⚙️</span><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- SAVE SHEET -->
+<div class="sheet-bg" id="save-bg">
+  <div class="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-title">Save Document</div>
+    <label class="sh-lbl">Document Name</label>
+    <input class="sh-inp" id="doc-name" type="text" autocomplete="off">
+    <div class="prog-wrap" id="prog-wrap" style="display:none">
+      <div class="prog-lbl">Uploading to Dropbox…</div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="sh-btns">
+      <button class="btn sec" id="save-cancel" onclick="closeSaveSheet()">Cancel</button>
+      <button class="btn pri" id="save-ok" onclick="saveDoc()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DROPBOX MODAL -->
+<div class="modal-bg" id="db-modal">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="m-icon">📦</div>
+    <div class="m-title">Connect Dropbox</div>
+    <div class="m-sub">Enter your Dropbox access token to enable cloud backup.</div>
+    <div id="default-tok-banner" style="display:none;background:rgba(34,208,122,0.1);border:1px solid rgba(34,208,122,0.3);border-radius:9px;padding:9px 12px;font-size:12px;color:var(--green);margin-bottom:12px;line-height:1.5">
+      ✅ <b>Default token loaded from code.</b><br>You can replace it here or edit <code>DEFAULT_TOKEN</code> in the HTML.
+    </div>
+    <label class="m-lbl">Access Token</label>
+    <input class="m-inp" id="db-tok" type="password" placeholder="sl.xxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+    <div style="display:flex;gap:8px;margin-bottom:12px;margin-top:-6px">
+      <button onclick="toggleTokVisible()" id="tok-vis-btn" style="flex:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--text3);font-size:12px;cursor:pointer;font-family:var(--font)">👁 Show</button>
+      <button onclick="clearTok()" style="flex:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--text3);font-size:12px;cursor:pointer;font-family:var(--font)">✕ Clear</button>
+    </div>
+    <div class="m-hint">
+      <b>How to get a token:</b><br>
+      1. Go to <a href="https://www.dropbox.com/developers/apps" target="_blank">dropbox.com/developers/apps</a><br>
+      2. <b>Create App</b> → choose <code>Full Dropbox</code> access<br>
+      3. <b>Permissions</b> tab → enable <code>files.content.write</code> → Submit<br>
+      4. <b>Settings</b> tab → OAuth 2 → click <b>Generate access token</b><br>
+      5. Copy the token and paste it above (or in <code>DEFAULT_TOKEN</code> in code)
+    </div>
+    <div class="m-btns">
+      <button class="btn pri" onclick="connectDb()">Connect &amp; Save</button>
+      <button class="btn sec" id="test-conn-btn" onclick="testConnection()" style="background:var(--surface2);border-color:var(--accent);color:var(--accent)">🔍 Test Connection</button>
+      <button class="btn sec" onclick="closeDbModal()">Cancel</button>
+      <div class="m-dis" id="m-dis" onclick="disconnectDb()" style="display:none">Disconnect Dropbox</div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<input type="file" id="file-in" accept="image/*" multiple style="display:none" onchange="onFilePick(event)">
+<canvas id="tmp"></canvas>
+
+<script>
+// ═══════════════════════════════════════════════════
+// ✏️  PASTE YOUR DROPBOX TOKEN HERE (built-in default)
+//     Get it: dropbox.com/developers/apps
+//     → Create App → Full Dropbox
+//     → Permissions tab: enable files.content.write → Submit
+//     → Settings tab → OAuth 2 → Generate access token
+//     → Copy & paste between the quotes below
+// ═══════════════════════════════════════════════════
+const DEFAULT_TOKEN = 'sl.u.AGUb1Mptz-eprjoneFj1dW13ysV5PR_TRYOt1SgHnBzdEv-fUs6P_8c91wM2b6PvYZ3y1U45_vkH2eBfr4_MkOgB4VtFaj4ee1XSVx7TplawPiQSk7h8345e4u9VqJKy_I0D2MWKOD5eCeo9XefvGXLwa_5GMtK84Wt_Hd-PaKsiKCmUi8z5YoPv2GZutcD6x1gvVGvaAHRcAF1wPeIR1so66z11sxo82Dsw_7creqenRKoH7IINrZuLUUXnj7bdsTVh6y41sAb5Dq46LgPz80Qb5WfUyCqBirJbnoxRZozrT9CXINkK5XhsldN3BvuPUiXOvyWtuLAd25zQwOKK9pEYWtiAXFngzXDgu1oVA6DgtOOPfE6kcPmnORL1JKn9agagKNkoWaRpS3wUgbOhGGAfkjLGEe3ylxHJfCxm5eTvMnfSo1BYk12FGCb56mTCIv4XEWxwACPzNt3dwBsiCzY_arOclej6QxpEomUnRh4GUmy2ix0DplCMw8Oallra06u0kRO28O0oUQZvipQIWL9D0zs5N3I40DhKVAN0JSs-Cx_KUKCOzJ_kQRM3SmldewvKNKBc5ea_DqN2DBaGrpXskUkQzCbeVMXaLIAYMi-hTZjw1J_JDCUNIyI2tX6ie8OuHSuqBw9YOv2w1Yqv05_smY0pIjERgdBPwbIBXk57_Vg3wyCiHZDZXmNyy7icLxETbmKwGdvCfAyEB7GHZ53nqJ1je8o8Aj7yNXCX1CoM4RlRIiW0Lewkm4GnHmlkkNwOxe3YU5JUszTpkeemraIfWWWZUR7nF9XYzpmSs24ESasle7PK7uvMdBSvUt2XgM9yuhCqHwHar7F5Xphi7qOS1q99pd-DPku2P_D-7DX9nUQ2iBLqvaoy94iL6tDAYfqtJg54OcWRqk8YyHZYusPK223s6bpAIIf-r1OYMhhhvOp2y383AH7xknIc0_OIxna1KDwSo6T2WlV6eLNjNdAMg_fwoVAV5xh5rcI3dO2fdqj7-O5WWV8RmRdH6LwByP4cdetnRaap2vJrsyqTnnAVM6N4OO8l59MutGVdqjyn_ZW1ZhwL-8Xaw3QFppIUp2-YT7CNASOj5OFSySr5TLqHexQQYzUzrB07LrtxLDV3hk-xXJZC_eiPXfwjOYvyVsY8K4E5AJgI3H9lwwmDujnD206Aqy_4xFdZrYRsB7D93tJBhJBFt5BhB6FzhvPTA371ltZJk6M_Qvgi0NvFu-1P71QUR4_C_-HUs9NgaMl8f5a6U6pANaRZW1SaQKCI-6OCKkn-MT-Qb2izWi_oXJ9UxC2BNm4qT6mvHlVDqJCpqEhZmTgh1ACAVgs5kTKmsLWkFHLgi1wppG_43uAiYMwQTKsAdKE4W7gpBEZRm8xMgnp7Jm6noGoKH7z5d1eUtgHZI9FrBdu8QPdeXXQdFH31V7jBxTySFi0z2e3ucIrnWxQCMI5X-SAsD4HkEYdtMzE';  // ← paste your token here e.g. 'sl.AbCdEf...'
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const A = {
+  docs:[], tab:'home', prevTab:'home', previewId:null,
+  stream:null, facing:'environment',
+  filter:'original', token:'', autoSync:false,
+  autoCrop:true, perspective:true,
+  sort:'date', q:'', pending:null, saving:false,
+  cropImg:null, cropPts:null, cropCanvas:null,
+  detectLoop:null,
+};
+
+// ═══════════════════════════════════════════════════
+// INDEXEDDB
+// ═══════════════════════════════════════════════════
+let DB;
+async function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('DocScanV2',1);
+    r.onupgradeneeded=e=>{const d=e.target.result; if(!d.objectStoreNames.contains('docs')) d.createObjectStore('docs',{keyPath:'id'});};
+    r.onsuccess=e=>{DB=e.target.result;res();};
+    r.onerror=()=>rej(r.error);
+  });
+}
+const dbPut  = d => new Promise((res,rej)=>{const t=DB.transaction('docs','readwrite');t.objectStore('docs').put(d);t.oncomplete=res;t.onerror=rej;});
+const dbDel  = id=> new Promise((res,rej)=>{const t=DB.transaction('docs','readwrite');t.objectStore('docs').delete(id);t.oncomplete=res;t.onerror=rej;});
+const dbAll  = () => new Promise((res,rej)=>{const t=DB.transaction('docs','readonly');const r=t.objectStore('docs').getAll();r.onsuccess=()=>res(r.result);r.onerror=rej;});
+const dbClr  = () => new Promise((res,rej)=>{const t=DB.transaction('docs','readwrite');t.objectStore('docs').clear();t.oncomplete=res;t.onerror=rej;});
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+async function init(){
+  await openDB();
+  A.docs = await dbAll();
+  // Use saved token, or fall back to DEFAULT_TOKEN baked in code
+  A.token = localStorage.getItem('dst') || DEFAULT_TOKEN || '';
+  A.autoSync = localStorage.getItem('das')==='1';
+  A.autoCrop = localStorage.getItem('dac')!=='0';
+  A.perspective = localStorage.getItem('dap')!=='0';
+  if(A.token){updateDbUI(true);updateDbStatus();}
+  if(A.autoSync) g('tog-sync').classList.add('on');
+  if(!A.autoCrop) g('tog-crop').classList.remove('on');
+  if(!A.perspective) g('tog-persp').classList.remove('on');
+  renderHome(); renderDocs(); calcStorage();
+}
+
+// ═══════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════
+function goTab(tab){
+  A.prevTab = A.tab;
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
+  g(`scr-${tab}`).classList.add('active');
+  const ni = g(`nav-${tab}`); if(ni) ni.classList.add('active');
+  A.tab = tab;
+  if(tab==='scan') startCam(); else stopDetectLoop(); 
+  if(tab!=='scan') stopCam();
+  if(tab==='docs') renderDocs();
+  if(tab==='home') renderHome();
+  if(tab==='set')  calcStorage();
+}
+function goScan(){ goTab('scan'); }
+
+// ═══════════════════════════════════════════════════
+// CAMERA
+// ═══════════════════════════════════════════════════
+async function startCam(){
+  if(A.stream) return;
+  const vid=g('cam-vid'), nc=g('no-cam');
+  vid.style.display='none';
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:A.facing},width:{ideal:3840},height:{ideal:2160}},audio:false
+    });
+    A.stream=s; vid.srcObject=s;
+    await vid.play();
+    vid.style.display='block'; nc.classList.remove('show');
+    startDetectLoop();
+  }catch(e){ nc.classList.add('show'); }
+}
+function stopCam(){
+  stopDetectLoop();
+  if(!A.stream) return;
+  A.stream.getTracks().forEach(t=>t.stop());
+  A.stream=null;
+  g('cam-vid').srcObject=null;
+  g('cam-vid').style.display='none';
+}
+async function flipCam(){
+  A.facing = A.facing==='environment'?'user':'environment';
+  stopCam(); await startCam();
+}
+async function capturePhoto(){
+  const vid=g('cam-vid');
+  if(!A.stream||vid.readyState<2){importGallery();return;}
+  haptic();
+  const fl=g('flash'); fl.classList.add('go'); setTimeout(()=>fl.classList.remove('go'),350);
+  const c=g('tmp'); c.width=vid.videoWidth||1280; c.height=vid.videoHeight||720;
+  c.getContext('2d').drawImage(vid,0,0);
+  processCapture(c);
+}
+
+// ═══════════════════════════════════════════════════
+// AUTO CROP ENGINE
+// — Edge detection via Sobel + Hough-inspired corner finding
+// ═══════════════════════════════════════════════════
+
+// Live detect loop: draws overlay on camera view
+function startDetectLoop(){
+  stopDetectLoop();
+  if(!A.autoCrop) return;
+  const vid=g('cam-vid'), ov=g('crop-overlay');
+  function loop(){
+    if(!A.stream||!vid.videoWidth) { A.detectLoop=requestAnimationFrame(loop); return; }
+    ov.width=vid.offsetWidth; ov.height=vid.offsetHeight;
+    const pts = detectDocCorners(vid, ov.width, ov.height);
+    drawOverlay(ov, pts);
+    A.detectLoop=requestAnimationFrame(loop);
+  }
+  A.detectLoop=requestAnimationFrame(loop);
+}
+function stopDetectLoop(){
+  if(A.detectLoop){cancelAnimationFrame(A.detectLoop);A.detectLoop=null;}
+  const ov=g('crop-overlay'); if(ov){const ctx=ov.getContext('2d');ctx.clearRect(0,0,ov.width,ov.height);}
+}
+
+// Detect 4 corners of document in a video/canvas source
+// Returns [{x,y}×4] in TL,TR,BR,BL order, or null
+function detectDocCorners(src, dw, dh){
+  const small=64; // downsample for speed
+  const sc = document.createElement('canvas');
+  let sw, sh;
+  const srcW = src.videoWidth||src.width||dw;
+  const srcH = src.videoHeight||src.height||dh;
+  const ratio = srcH/srcW;
+  sw=small; sh=Math.round(small*ratio);
+  sc.width=sw; sc.height=sh;
+  const sctx=sc.getContext('2d');
+  sctx.drawImage(src,0,0,sw,sh);
+  const id=sctx.getImageData(0,0,sw,sh);
+  const gray=toGray(id);
+  const edges=sobel(gray,sw,sh);
+  const corners=findCorners(edges,sw,sh);
+  if(!corners) return null;
+  // scale back to display coords
+  const scaleX=dw/sw, scaleY=dh/sh;
+  return corners.map(p=>({x:p.x*scaleX, y:p.y*scaleY}));
+}
+
+function toGray(id){
+  const g=new Float32Array(id.width*id.height);
+  for(let i=0;i<g.length;i++){const p=i*4; g[i]=(id.data[p]*77+id.data[p+1]*150+id.data[p+2]*29)/256;}
+  return g;
+}
+
+function sobel(gray,w,h){
+  const out=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const p=(y,x)=>gray[y*w+x];
+    const gx=-p(y-1,x-1)+p(y-1,x+1)-2*p(y,x-1)+2*p(y,x+1)-p(y+1,x-1)+p(y+1,x+1);
+    const gy=-p(y-1,x-1)-2*p(y-1,x)+p(y+1,x-1)+2*p(y+1,x)-p(y-1,x+1)+p(y+1,x+1);
+    out[y*w+x]=Math.sqrt(gx*gx+gy*gy);
+  }
+  return out;
+}
+
+function findCorners(edges, w, h){
+  // Find strongest edge pixel in each quadrant
+  const quads=[
+    {x1:0,y1:0,x2:w/2,y2:h/2},   // TL
+    {x1:w/2,y1:0,x2:w,y2:h/2},   // TR
+    {x1:w/2,y1:h/2,x2:w,y2:h},   // BR
+    {x1:0,y1:h/2,x2:w,y2:h},     // BL
+  ];
+  const corners=[];
+  for(const q of quads){
+    let best=0,bx=0,by=0;
+    for(let y=Math.floor(q.y1);y<Math.floor(q.y2);y++){
+      for(let x=Math.floor(q.x1);x<Math.floor(q.x2);x++){
+        const v=edges[y*w+x]; if(v>best){best=v;bx=x;by=y;}
+      }
+    }
+    if(best<8) return null; // not enough contrast → no doc found
+    corners.push({x:bx,y:by});
+  }
+  // Sanity: quad corners should form a reasonable quadrilateral
+  const [tl,tr,br,bl]=corners;
+  if(tr.x<=tl.x||br.x<=bl.x||bl.y<=tl.y||br.y<=tr.y) return null;
+  return corners; // TL,TR,BR,BL
+}
+
+function drawOverlay(canvas, pts){
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!pts){ drawNoDocFrame(ctx,canvas.width,canvas.height); return; }
+  const[tl,tr,br,bl]=pts;
+  // Fill
+  ctx.beginPath(); ctx.moveTo(tl.x,tl.y); ctx.lineTo(tr.x,tr.y); ctx.lineTo(br.x,br.y); ctx.lineTo(bl.x,bl.y); ctx.closePath();
+  ctx.fillStyle='rgba(79,142,247,0.12)'; ctx.fill();
+  // Border
+  ctx.strokeStyle='rgba(79,142,247,0.9)'; ctx.lineWidth=2.5; ctx.setLineDash([]); ctx.stroke();
+  // Corners
+  for(const p of pts){ ctx.beginPath(); ctx.arc(p.x,p.y,7,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='var(--accent)'; ctx.lineWidth=2.5; ctx.stroke(); }
+}
+
+function drawNoDocFrame(ctx,w,h){
+  const m=40,r=10;
+  ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
+  ctx.beginPath(); ctx.roundRect(m,m,w-m*2,h-m*2,r); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// ═══════════════════════════════════════════════════
+// PROCESS CAPTURE → crop editor or direct save
+// ═══════════════════════════════════════════════════
+function processCapture(srcCanvas){
+  const w=srcCanvas.width, h=srcCanvas.height;
+  // Detect corners on full-res canvas
+  const edges = sobel(toGray(srcCanvas.getContext('2d').getImageData(0,0,w,h)), w, h);
+  const corners = findCorners(edges,w,h);
+  A.cropImg = srcCanvas;
+
+  if(A.autoCrop && corners){
+    // Scale corners from downsample back (findCorners ran on full-res here)
+    A.cropPts = corners;
+    openCropEditor();
+  } else {
+    // No corners found — open editor with default full-image crop
+    A.cropPts = [{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+    openCropEditor();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CROP EDITOR
+// ═══════════════════════════════════════════════════
+function openCropEditor(){
+  stopCam();
+  goTab('crop');
+  renderCropEditor();
+}
+function cancelCrop(){
+  A.cropImg=null; A.cropPts=null;
+  goTab('scan'); startCam();
+}
+
+function renderCropEditor(){
+  const wrap=g('crop-wrap'), cc=g('crop-canvas'), img=A.cropImg;
+  if(!img) return;
+
+  // Draw image on crop canvas
+  const maxW=wrap.clientWidth||window.innerWidth;
+  const maxH=wrap.clientHeight||(window.innerHeight*0.6);
+  const scale=Math.min(maxW/img.width, maxH/img.height, 1);
+  const dw=Math.round(img.width*scale), dh=Math.round(img.height*scale);
+  cc.width=dw; cc.height=dh;
+  cc.style.width=dw+'px'; cc.style.height=dh+'px';
+  const ctx=cc.getContext('2d');
+  ctx.drawImage(img,0,0,dw,dh);
+
+  // Scale crop points to display size
+  A._dispScale=scale;
+  A._dispPts=A.cropPts.map(p=>({x:p.x*scale, y:p.y*scale}));
+
+  // Position SVG overlay + handles
+  positionCropUI(dw,dh);
+  updateCropLines();
+
+  // Setup drag for each handle
+  ['tl','tr','br','bl'].forEach((k,i)=>{
+    const h=g(`h-${k}`);
+    const onMove=(cx,cy)=>{
+      const rect=cc.getBoundingClientRect();
+      const nx=Math.max(0,Math.min(dw,cx-rect.left));
+      const ny=Math.max(0,Math.min(dh,cy-rect.top));
+      A._dispPts[i]={x:nx,y:ny};
+      positionHandle(h,nx,ny,dw,dh);
+      updateCropLines();
+    };
+    h.addEventListener('touchstart',e=>{e.preventDefault();},{ passive:false });
+    h.addEventListener('touchmove',e=>{
+      e.preventDefault();
+      const t=e.touches[0];
+      onMove(t.clientX,t.clientY);
+    },{passive:false});
+    h.addEventListener('mousedown',e=>{
+      const mv=ev=>{onMove(ev.clientX,ev.clientY);};
+      const up=()=>{ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); };
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+    });
+    positionHandle(h, A._dispPts[i].x, A._dispPts[i].y, dw, dh);
+  });
+}
+
+function positionHandle(h,x,y,cw,ch){
+  const wrap=g('crop-wrap'), cc=g('crop-canvas');
+  const ccRect=cc.getBoundingClientRect(), wrapRect=wrap.getBoundingClientRect();
+  const ox=ccRect.left-wrapRect.left, oy=ccRect.top-wrapRect.top;
+  h.style.left=(ox+x-22)+'px';
+  h.style.top=(oy+y-22)+'px';
+}
+
+function positionCropUI(dw,dh){
+  const lines=g('crop-lines'), wrap=g('crop-wrap'), cc=g('crop-canvas');
+  const ccRect=cc.getBoundingClientRect(), wrapRect=wrap.getBoundingClientRect();
+  const ox=ccRect.left-wrapRect.left, oy=ccRect.top-wrapRect.top;
+  lines.style.position='absolute';
+  lines.style.left=ox+'px'; lines.style.top=oy+'px';
+  lines.style.width=dw+'px'; lines.style.height=dh+'px';
+  lines.setAttribute('viewBox',`0 0 ${dw} ${dh}`);
+  lines.removeAttribute('preserveAspectRatio');
+}
+
+function updateCropLines(){
+  const pts=A._dispPts; if(!pts) return;
+  const [tl,tr,br,bl]=pts;
+  const lines=g('crop-lines');
+  lines.innerHTML=`
+    <polygon points="${tl.x},${tl.y} ${tr.x},${tr.y} ${br.x},${br.y} ${bl.x},${bl.y}"
+      fill="rgba(79,142,247,0.1)" stroke="rgba(79,142,247,0.9)" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="${tl.x}" y1="${tl.y}" x2="${tr.x}" y2="${tr.y}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="${tl.x}" y1="${tl.y}" x2="${bl.x}" y2="${bl.y}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="${tr.x}" y1="${tr.y}" x2="${br.x}" y2="${br.y}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="${bl.x}" y1="${bl.y}" x2="${br.x}" y2="${br.y}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="5,4"/>
+  `;
+}
+
+function resetCrop(){
+  const img=A.cropImg; if(!img) return;
+  const s=A._dispScale;
+  A._dispPts=[{x:0,y:0},{x:img.width*s,y:0},{x:img.width*s,y:img.height*s},{x:0,y:img.height*s}];
+  const cc=g('crop-canvas');
+  ['tl','tr','br','bl'].forEach((k,i)=>{
+    positionHandle(g(`h-${k}`),A._dispPts[i].x,A._dispPts[i].y,cc.width,cc.height);
+  });
+  updateCropLines();
+}
+
+function applyCrop(){
+  const img=A.cropImg, s=A._dispScale;
+  if(!img||!A._dispPts){openSaveSheet();return;}
+  // Convert display pts back to full-res
+  const pts=A._dispPts.map(p=>({x:p.x/s, y:p.y/s}));
+  let cropped;
+  if(A.perspective) cropped = perspectiveWarp(img, pts);
+  else              cropped = simpleCrop(img, pts);
+  const filtered=applyFilter(cropped, A.filter);
+  A.pending={pages:[filtered]};
+  openSaveSheet();
+}
+
+// ═══════════════════════════════════════════════════
+// PERSPECTIVE WARP (four-point transform)
+// ═══════════════════════════════════════════════════
+function perspectiveWarp(srcCanvas, pts){
+  const[tl,tr,br,bl]=pts;
+  // Output size: max width/height of the quad
+  const ow=Math.round(Math.max(dist(tl,tr),dist(bl,br)));
+  const oh=Math.round(Math.max(dist(tl,bl),dist(tr,br)));
+  const dst=document.createElement('canvas');
+  dst.width=ow; dst.height=oh;
+  const ctx=dst.getContext('2d');
+  // Simple bilinear scan — for each output pixel find source pixel
+  const srcCtx=srcCanvas.getContext('2d');
+  const srcData=srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
+  const dstData=ctx.createImageData(ow,oh);
+  // Compute inverse homography
+  const H=computeHomography([tl,tr,br,bl],[{x:0,y:0},{x:ow,y:0},{x:ow,y:oh},{x:0,y:oh}]);
+  const Hi=invertMatrix3(H);
+  const sw=srcCanvas.width, sh=srcCanvas.height;
+  const sd=srcData.data;
+  for(let dy=0;dy<oh;dy++) for(let dx=0;dx<ow;dx++){
+    const [sx,sy]=applyH(Hi,dx,dy);
+    if(sx<0||sy<0||sx>=sw||sy>=sh) continue;
+    const si=(Math.round(sy)*sw+Math.round(sx))*4;
+    const di=(dy*ow+dx)*4;
+    dstData.data[di]=sd[si]; dstData.data[di+1]=sd[si+1];
+    dstData.data[di+2]=sd[si+2]; dstData.data[di+3]=sd[si+3];
+  }
+  ctx.putImageData(dstData,0,0);
+  return dst;
+}
+
+function dist(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);}
+
+function computeHomography(src,dst){
+  // 4-point DLT
+  const A_=[];
+  for(let i=0;i<4;i++){
+    const{x:sx,y:sy}=src[i], {x:dx,y:dy}=dst[i];
+    A_.push([-sx,-sy,-1,0,0,0,dx*sx,dx*sy,dx]);
+    A_.push([0,0,0,-sx,-sy,-1,dy*sx,dy*sy,dy]);
+  }
+  // Solve via Gaussian elimination (8×9)
+  const M=A_; const n=8;
+  for(let col=0;col<n;col++){
+    let maxRow=col;
+    for(let row=col+1;row<8;row++) if(Math.abs(M[row][col])>Math.abs(M[maxRow][col])) maxRow=row;
+    [M[col],M[maxRow]]=[M[maxRow],M[col]];
+    const pivot=M[col][col]; if(Math.abs(pivot)<1e-10) continue;
+    for(let row=col+1;row<8;row++){
+      const f=M[row][col]/pivot;
+      for(let c=col;c<=n;c++) M[row][c]-=f*M[col][c];
+    }
+  }
+  const h=new Array(9).fill(0); h[8]=1;
+  for(let i=n-1;i>=0;i--){
+    h[i]=M[i][n];
+    for(let j=i+1;j<n;j++) h[i]-=M[i][j]*h[j];
+    h[i]/=M[i][i];
+  }
+  return [[h[0],h[1],h[2]],[h[3],h[4],h[5]],[h[6],h[7],h[8]]];
+}
+
+function invertMatrix3(m){
+  const[[a,b,c],[d,e,f],[g,h,k]]=m;
+  const det=a*(e*k-f*h)-b*(d*k-f*g)+c*(d*h-e*g);
+  if(Math.abs(det)<1e-10) return m;
+  const inv=1/det;
+  return[
+    [(e*k-f*h)*inv,(c*h-b*k)*inv,(b*f-c*e)*inv],
+    [(f*g-d*k)*inv,(a*k-c*g)*inv,(c*d-a*f)*inv],
+    [(d*h-e*g)*inv,(b*g-a*h)*inv,(a*e-b*d)*inv]
+  ];
+}
+
+function applyH(H,x,y){
+  const[[a,b,c],[d,e,f],[g,h,k]]=H;
+  const w=g*x+h*y+k;
+  return [(a*x+b*y+c)/w, (d*x+e*y+f)/w];
+}
+
+function simpleCrop(srcCanvas, pts){
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  const x=Math.max(0,Math.min(...xs)), y=Math.max(0,Math.min(...ys));
+  const w=Math.min(srcCanvas.width-x,Math.max(...xs)-x);
+  const h=Math.min(srcCanvas.height-y,Math.max(...ys)-y);
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  c.getContext('2d').drawImage(srcCanvas,x,y,w,h,0,0,w,h);
+  return c;
+}
+
+// ═══════════════════════════════════════════════════
+// FILTER
+// ═══════════════════════════════════════════════════
+function setFilter(el){
+  document.querySelectorAll('.fp').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active'); A.filter=el.dataset.f;
+}
+
+function applyFilter(srcCanvas, filter){
+  const c=g('tmp'); c.width=srcCanvas.width; c.height=srcCanvas.height;
+  const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); ctx.drawImage(srcCanvas,0,0);
+  if(filter==='original') return c.toDataURL('image/jpeg',0.92);
+  const id=ctx.getImageData(0,0,c.width,c.height), d=id.data;
+  if(filter==='bw'){
+    for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1]+d[i+2])/3>128?255:0;d[i]=d[i+1]=d[i+2]=v;}
+  }else if(filter==='grayscale'){
+    for(let i=0;i<d.length;i+=4){const v=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=v;}
+  }else if(filter==='enhanced'){
+    for(let i=0;i<d.length;i+=4){d[i]=cl(d[i]*1.15+15);d[i+1]=cl(d[i+1]*1.1+8);d[i+2]=cl(d[i+2]*.95);}
+  }else if(filter==='magic'){
+    for(let i=0;i<d.length;i+=4){const v=.299*d[i]+.587*d[i+1]+.114*d[i+2];const o=v>135?cl(v*1.65):cl(v*.25);d[i]=d[i+1]=d[i+2]=o;}
+  }
+  ctx.putImageData(id,0,0);
+  return c.toDataURL('image/jpeg',0.88);
+}
+const cl=v=>Math.max(0,Math.min(255,Math.round(v)));
+
+// ═══════════════════════════════════════════════════
+// IMPORT FROM GALLERY
+// ═══════════════════════════════════════════════════
+function importGallery(){ g('file-in').click(); }
+async function onFilePick(e){
+  const files=Array.from(e.target.files); e.target.value='';
+  if(!files.length) return;
+  toast('🖼️ Processing image…','inf');
+  const pages=[];
+  for(const f of files){
+    const url=await fileToURL(f);
+    const canv=await urlToCanvas(url);
+    const edges=sobel(toGray(canv.getContext('2d').getImageData(0,0,canv.width,canv.height)),canv.width,canv.height);
+    const corners=findCorners(edges,canv.width,canv.height);
+    A.cropImg=canv;
+    A.cropPts=corners||[{x:0,y:0},{x:canv.width,y:0},{x:canv.width,y:canv.height},{x:0,y:canv.height}];
+    if(files.length===1){ openCropEditor(); return; }
+    // multi-file: auto-crop each without editor
+    const pts=corners||[{x:0,y:0},{x:canv.width,y:0},{x:canv.width,y:canv.height},{x:0,y:canv.height}];
+    const cropped=A.perspective?perspectiveWarp(canv,pts):simpleCrop(canv,pts);
+    pages.push(applyFilter(cropped,A.filter));
+  }
+  A.pending={pages};
+  openSaveSheet();
+}
+const fileToURL = f=>new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f);});
+const urlToCanvas = url=>new Promise(res=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);res(c);};img.src=url;});
+
+// ═══════════════════════════════════════════════════
+// SAVE SHEET
+// ═══════════════════════════════════════════════════
+function openSaveSheet(){
+  const d=new Date();
+  g('doc-name').value=`Scan ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
+  g('prog-wrap').style.display='none'; g('prog-fill').style.width='0%';
+  setSaving(false); g('save-bg').classList.add('show');
+  setTimeout(()=>g('doc-name').focus(),360);
+}
+function closeSaveSheet(){
+  if(A.saving) return;
+  A.pending=null; g('save-bg').classList.remove('show');
+}
+function setSaving(v){
+  A.saving=v;
+  g('save-cancel').disabled=v;
+  g('save-ok').disabled=v;
+  g('save-ok').innerHTML=v?'<div class="spin"></div>':'💾 Save';
+}
+async function saveDoc(){
+  if(A.saving) return;
+  if(!A.pending||!A.pending.pages.length){toast('⚠️ Nothing to save','err');return;}
+  const name=(g('doc-name').value.trim())||'Untitled Scan';
+  const doc={id:Date.now().toString(),name,pages:A.pending.pages,createdAt:Date.now(),synced:false,filter:A.filter};
+  A.pending=null;
+  await dbPut(doc); A.docs.unshift(doc); updateStats();
+  if(A.autoSync&&A.token){
+    setSaving(true); g('prog-wrap').style.display='block';
+    try{ await _upload(doc,pct=>{g('prog-fill').style.width=pct+'%';}); doc.synced=true; await dbPut(doc); toast('☁️ Saved & synced!','ok'); }
+    catch(e){ toast('⚠️ Saved. Upload failed: '+e.message,'err'); }
+    setSaving(false);
+  } else { toast('✅ Saved — '+name,'ok'); }
+  g('save-bg').classList.remove('show');
+  renderHome(); renderDocs(); updateStats();
+  goTab('home');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════
+function renderHome(){
+  updateStats();
+  const el=g('home-list');
+  const recent=[...A.docs].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  el.innerHTML=recent.length?recent.map(docHTML).join(''):`<div class="empty"><div class="empty-icon">🗂️</div><div class="empty-ttl">No scans yet</div><div class="empty-sub">Tap Scan to capture your first document</div></div>`;
+}
+function renderDocs(){
+  const q=A.q.toLowerCase();
+  let docs=[...A.docs].filter(d=>d.name.toLowerCase().includes(q));
+  if(A.sort==='name') docs.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(A.sort==='pages') docs.sort((a,b)=>b.pages.length-a.pages.length);
+  else if(A.sort==='synced') docs.sort((a,b)=>Number(b.synced)-Number(a.synced));
+  else docs.sort((a,b)=>b.createdAt-a.createdAt);
+  const el=g('docs-list');
+  el.innerHTML=docs.length?docs.map(docHTML).join(''):`<div class="empty"><div class="empty-icon">📭</div><div class="empty-ttl">No documents found</div><div class="empty-sub">Scan or import documents</div></div>`;
+}
+function docHTML(d){
+  const n=d.pages.length, date=new Date(d.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'});
+  const sync=d.synced?'<span style="color:var(--green)">✓ Synced</span>':'<span style="color:var(--text3)">Local</span>';
+  return `<div class="di" onclick="openPrev('${d.id}')">
+    <div class="di-thumb"><img src="${d.pages[0]}" alt="" loading="lazy">${d.synced?'<div class="sync-dot"></div>':''}</div>
+    <div class="di-info"><div class="di-name">${esc(d.name)}</div><div class="di-meta"><span>${date}</span><span>📄 ${n}p</span>${sync}</div></div>
+    <div class="di-acts" onclick="event.stopPropagation()">
+      <div class="da" style="color:var(--accent)" onclick="uploadById('${d.id}')" title="Sync">☁️</div>
+      <div class="da" style="color:var(--red)" onclick="delDoc('${d.id}')" title="Delete">🗑️</div>
+    </div>
+  </div>`;
+}
+function updateStats(){
+  g('s-docs').textContent=A.docs.length;
+  g('s-pages').textContent=A.docs.reduce((s,d)=>s+d.pages.length,0);
+  g('s-sync').textContent=A.docs.filter(d=>d.synced).length;
+}
+
+// ═══════════════════════════════════════════════════
+// PREVIEW
+// ═══════════════════════════════════════════════════
+function openPrev(id){
+  const d=A.docs.find(x=>x.id===id); if(!d) return;
+  A.previewId=id;
+  g('prev-ttl').textContent=d.name;
+  const n=d.pages.length; g('prev-badge').textContent=`${n} ${n===1?'page':'pages'}`;
+  g('prev-body').innerHTML=d.pages.map((p,i)=>`<div class="pg"><img src="${p}" loading="lazy"><div class="pg-num">${i+1}</div></div>`).join('');
+  const ub=g('prev-upload-btn'); ub.textContent=d.synced?'✓ Synced':'☁️ Dropbox'; ub.disabled=d.synced;
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
+  g('scr-prev').classList.add('active');
+}
+function closePrev(){ goTab(['docs','home'].includes(A.prevTab)?A.prevTab:'home'); }
+function uploadCurrent(){ if(A.previewId) uploadById(A.previewId); }
+async function shareDoc(){
+  const d=A.docs.find(x=>x.id===A.previewId); if(!d) return;
+  if(navigator.share){ try{await navigator.share({title:d.name});}catch(e){} }
+  else toast('📋 Share not available on this browser','inf');
+}
+
+// ═══════════════════════════════════════════════════
+// DOC MANAGEMENT
+// ═══════════════════════════════════════════════════
+async function delDoc(id){
+  if(!confirm('Delete this document?')) return;
+  await dbDel(id); A.docs=A.docs.filter(d=>d.id!==id);
+  renderHome(); renderDocs(); updateStats(); toast('🗑️ Deleted','inf');
+}
+function filterDocs(){ A.q=g('srch-in').value; renderDocs(); }
+function setSort(el){
+  document.querySelectorAll('.sc').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); A.sort=el.dataset.s; renderDocs();
+}
+async function clearAll(){
+  if(!confirm('Delete ALL documents? Cannot be undone.')) return;
+  await dbClr(); A.docs=[]; renderHome(); renderDocs(); updateStats(); toast('🗑️ All cleared','inf');
+}
+function calcStorage(){
+  const el=g('storage-sub');
+  if(!navigator.storage||!navigator.storage.estimate){el.textContent='Unavailable';return;}
+  navigator.storage.estimate().then(e=>{
+    el.textContent=`${(e.usage/1024/1024).toFixed(1)} MB used of ${(e.quota/1024/1024/1024).toFixed(1)} GB`;
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// DROPBOX
+// ═══════════════════════════════════════════════════
+function openDbModal(){
+  const inp = g('db-tok');
+  inp.value = A.token;
+  inp.type = 'password';
+  g('tok-vis-btn').textContent = '👁 Show';
+  // Show banner if token came from DEFAULT_TOKEN (not user-saved)
+  const fromDefault = DEFAULT_TOKEN && A.token === DEFAULT_TOKEN && !localStorage.getItem('dst');
+  g('default-tok-banner').style.display = fromDefault ? 'block' : 'none';
+  g('m-dis').style.display = A.token ? 'flex' : 'none';
+  g('db-modal').classList.add('show');
+}
+function toggleTokVisible(){
+  const inp=g('db-tok'), btn=g('tok-vis-btn');
+  inp.type = inp.type==='password' ? 'text' : 'password';
+  btn.textContent = inp.type==='password' ? '👁 Show' : '🙈 Hide';
+}
+function clearTok(){
+  g('db-tok').value='';
+  g('db-tok').focus();
+}
+function closeDbModal(){ g('db-modal').classList.remove('show'); }
+function connectDb(){
+  const tok=g('db-tok').value.trim();
+  if(!tok){toast('⚠️ Enter your access token','err');return;}
+  A.token=tok; localStorage.setItem('dst',tok);
+  updateDbUI(true); updateDbStatus();
+  closeDbModal(); toast('✅ Token saved! Tap 🔍 Test to verify.','ok');
+}
+
+// Test by uploading a tiny 1x1 pixel file — the only truly reliable cross-origin test
+async function testConnection(){
+  const tok = g('db-tok').value.trim();
+  if(!tok){ toast('⚠️ Enter a token first','err'); return; }
+  const btn = g('test-conn-btn');
+  btn.innerHTML='<div class="spin"></div> Testing…'; btn.disabled=true;
+  try{
+    // Create a 1x1 white pixel JPEG blob
+    const c=document.createElement('canvas'); c.width=1; c.height=1;
+    c.getContext('2d').fillRect(0,0,1,1);
+    const testBlob = await new Promise(res=>c.toBlob(res,'image/jpeg',0.5));
+    const testPath = '/DocScan/.test_connection.jpg';
+    const apiArg = JSON.stringify({path:testPath, mode:'overwrite', autorename:false, mute:true});
+    const r = await fetch('https://content.dropboxapi.com/2/files/upload',{
+      method:'POST',
+      headers:{
+        'Authorization':`Bearer ${tok.trim()}`,
+        'Content-Type':'application/octet-stream',
+        'Dropbox-API-Arg': apiArg,
+      },
+      body: testBlob,
+    });
+    if(r.ok){
+      A.token=tok; localStorage.setItem('dst',tok);
+      updateDbUI(true); updateDbStatus();
+      btn.innerHTML='✅ Connected!'; btn.style.color='var(--green)'; btn.style.borderColor='var(--green)';
+      toast('✅ Dropbox connected & working!','ok');
+      setTimeout(()=>{ btn.innerHTML='🔍 Test Connection'; btn.style.color=''; btn.style.borderColor=''; btn.disabled=false; },2000);
+    } else {
+      const txt=await r.text().catch(()=>'');
+      console.error('[DocScan] Test failed:', r.status, txt);
+      let msg=`Failed (HTTP ${r.status})`;
+      if(r.status===401) msg='Token invalid or expired';
+      if(r.status===403) msg='Missing files.content.write permission';
+      if(r.status===400) msg='Bad request — check token format';
+      btn.innerHTML='❌ '+msg; btn.style.color='var(--red)'; btn.style.borderColor='var(--red)';
+      toast('❌ Test failed: '+msg,'err');
+      setTimeout(()=>{ btn.innerHTML='🔍 Test Connection'; btn.style.color=''; btn.style.borderColor=''; btn.disabled=false; },3000);
+    }
+  } catch(e){
+    console.error('[DocScan] Test error:',e);
+    const msg = e instanceof TypeError ? 'Network error — check internet' : e.message;
+    btn.innerHTML='❌ '+msg; btn.style.color='var(--red)';
+    toast('❌ '+msg,'err');
+    setTimeout(()=>{ btn.innerHTML='🔍 Test Connection'; btn.style.color=''; btn.style.borderColor=''; btn.disabled=false; },3000);
+  }
+}
+function disconnectDb(){
+  if(!confirm('Disconnect Dropbox?')) return;
+  A.token=''; localStorage.removeItem('dst');
+  updateDbUI(false); updateDbStatus();
+  closeDbModal(); toast('🔌 Disconnected','inf');
+}
+function updateDbUI(on){
+  g('db-btn').classList.toggle('on',on);
+  g('db-dot').style.background=on?'var(--green)':'var(--text3)';
+  g('db-lbl').textContent=on?'Dropbox ✓':'Dropbox';
+}
+function updateDbStatus(){
+  const el=g('db-status-sub'),ic=g('db-status-ic');
+  if(A.token){el.textContent='Connected';el.style.color='var(--green)';ic.textContent='✓';ic.style.color='var(--green)';}
+  else{el.textContent='Not connected';el.style.color='';ic.textContent='›';ic.style.color='';}
+}
+
+async function uploadById(id){
+  const d = A.docs.find(x=>x.id===id);
+  if(!d) return;
+  if(!A.token){ openDbModal(); return; }
+  if(d.synced){ toast('☁️ Already synced to Dropbox','inf'); return; }
+
+  // Show uploading state on button
+  const cloudBtns = document.querySelectorAll(`[onclick="uploadById('${id}')"]`);
+  cloudBtns.forEach(b=>{ b.textContent='⏳'; b.style.opacity='.5'; b.style.pointerEvents='none'; });
+  const prevBtn = g('prev-upload-btn');
+  if(A.previewId===id && prevBtn){ prevBtn.innerHTML='<div class="spin"></div>'; prevBtn.disabled=true; }
+
+  toast('📤 Uploading to Dropbox…','inf');
+  try{
+    await _upload(d, ()=>{});
+    d.synced=true;
+    await dbPut(d);
+    renderHome(); renderDocs(); updateStats();
+    if(A.previewId===id && prevBtn){ prevBtn.textContent='✓ Synced'; prevBtn.disabled=true; }
+    toast('☁️ Uploaded to Dropbox!','ok');
+  } catch(e) {
+    cloudBtns.forEach(b=>{ b.textContent='☁️'; b.style.opacity=''; b.style.pointerEvents=''; });
+    if(A.previewId===id && prevBtn){ prevBtn.textContent='☁️ Dropbox'; prevBtn.disabled=false; }
+    toast('❌ '+e.message,'err');
+    // Also show a longer alert for token issues
+    if(e.message.includes('Token') || e.message.includes('expired') || e.message.includes('invalid')){
+      setTimeout(()=>openDbModal(), 1200);
+    }
+    console.error('[DocScan] uploadById error:', e);
+  }
+}
+async function syncAll(){
+  if(!A.token){openDbModal();return;}
+  const pending=A.docs.filter(d=>!d.synced);
+  if(!pending.length){toast('☁️ All synced!','inf');return;}
+  toast(`📤 Uploading ${pending.length} doc(s)…`,'inf');
+  let ok=0;
+  for(const d of pending){try{await _upload(d,()=>{});d.synced=true;await dbPut(d);ok++;}catch(e){}}
+  renderHome(); renderDocs(); updateStats();
+  toast(ok===pending.length?`✅ All ${ok} synced!`:`⚠️ ${ok}/${pending.length} synced`,ok===pending.length?'ok':'err');
+}
+async function _upload(doc, onPct){
+  if(!A.token) throw new Error('No Dropbox token set. Tap the Dropbox button to add your token.');
+
+  // Compress each page before upload (keeps size small, speeds up upload)
+  for(let i=0; i<doc.pages.length; i++){
+    const suf = doc.pages.length > 1 ? `_p${String(i+1).padStart(2,'0')}` : '';
+    // Use timestamp + index as filename — avoids ALL encoding issues with names
+    const safeName = doc.id + suf;
+    const path = `/DocScan/${safeName}.jpg`;
+    const blob = await compressToBlob(doc.pages[i], 0.82); // compress to ~82% quality
+    console.log(`[DocScan] Uploading page ${i+1}: ${path}, size: ${(blob.size/1024).toFixed(0)}KB`);
+    await dbUpload(blob, path);
+    onPct(Math.round(((i+1)/doc.pages.length)*100));
+  }
+}
+
+// Compress dataURL via canvas before converting to blob
+function compressToBlob(dataURL, quality){
+  return new Promise((res, rej)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      // Cap max dimension at 2000px for upload (still very high quality for docs)
+      const MAX = 2000;
+      let w = img.width, h = img.height;
+      if(w > MAX || h > MAX){
+        if(w > h){ h = Math.round(h * MAX/w); w = MAX; }
+        else { w = Math.round(w * MAX/h); h = MAX; }
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      c.toBlob(b => b ? res(b) : rej(new Error('Canvas toBlob failed')), 'image/jpeg', quality);
+    };
+    img.onerror = ()=> rej(new Error('Image load failed'));
+    img.src = dataURL;
+  });
+}
+
+async function dbUpload(blob, path, attempt=1){
+  const MAX_ATTEMPTS = 3;
+  // CRITICAL FIX: Dropbox-API-Arg must only contain ASCII chars.
+  // encodeURIComponent the path inside the JSON to be safe, but actually
+  // the correct fix is to use only ASCII-safe paths (which we do with id-based names).
+  // Also: stringify then re-escape any non-ASCII just in case.
+  const apiArg = JSON.stringify({ path, mode:'overwrite', autorename:false, mute:false });
+  // Ensure header is pure ASCII (replace any stray non-ASCII)
+  const safeArg = apiArg.replace(/[^\x00-\x7F]/g, c => encodeURIComponent(c));
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 60000); // 60s timeout for large files
+    const r = await fetch('https://content.dropboxapi.com/2/files/upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${A.token.trim()}`,
+        'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': safeArg,
+      },
+      body: blob,
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+
+    if(!r.ok){
+      let m = `Upload failed (HTTP ${r.status})`;
+      try {
+        const txt = await r.text();
+        console.error('[DocScan] Dropbox error response:', txt);
+        const j = JSON.parse(txt);
+        const tag = j?.error?.['.tag'] || j?.error_summary || '';
+        if(r.status === 400) m = 'Bad request — path or token format issue (HTTP 400)';
+        if(r.status === 401) m = 'Token invalid or expired — tap Dropbox button to update it';
+        if(r.status === 403) m = 'Permission denied — enable files.content.write in your Dropbox app settings';
+        if(r.status === 409) m = `Dropbox conflict: ${tag || 'path issue'}`;
+        if(r.status === 429) m = 'Rate limited — wait 30 seconds and try again';
+        if(r.status >= 500)  m = `Dropbox server error (${r.status}) — try again shortly`;
+      } catch(pe){ console.error('[DocScan] Could not parse error:', pe); }
+      throw new Error(m);
+    }
+    console.log('[DocScan] Upload success:', path);
+    return r.json().catch(()=>({}));
+
+  } catch(e) {
+    console.error(`[DocScan] Upload attempt ${attempt} error:`, e);
+    const retryable = e.name==='AbortError' || e instanceof TypeError || (e.message||'').match(/50[023]/);
+    if(retryable && attempt < MAX_ATTEMPTS){
+      const wait = 2000 * attempt;
+      toast(`⏳ Retrying upload (${attempt}/${MAX_ATTEMPTS-1})…`, 'inf');
+      await new Promise(r=>setTimeout(r, wait));
+      return dbUpload(blob, path, attempt+1);
+    }
+    if(e.name === 'AbortError') throw new Error('Upload timed out — file may be too large or connection too slow');
+    if(e instanceof TypeError) throw new Error('Network error — check your internet and try again');
+    throw e;
+  }
+}
+
+function toBlob(dataURL){
+  const[h,d]=dataURL.split(','), mime=h.match(/:(.*?);/)[1], bin=atob(d), arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type:mime});
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS TOGGLES
+// ═══════════════════════════════════════════════════
+function togAutoSync(){ const t=g('tog-sync'); A.autoSync=!t.classList.contains('on'); t.classList.toggle('on',A.autoSync); localStorage.setItem('das',A.autoSync?'1':'0'); toast(A.autoSync?'🔄 Auto sync on':'🔄 Auto sync off','inf'); }
+function togAutoCrop(){ const t=g('tog-crop'); A.autoCrop=!t.classList.contains('on'); t.classList.toggle('on',A.autoCrop); localStorage.setItem('dac',A.autoCrop?'1':'0'); toast(A.autoCrop?'✂️ Auto crop on':'✂️ Auto crop off','inf'); }
+function togPerspective(){ const t=g('tog-persp'); A.perspective=!t.classList.contains('on'); t.classList.toggle('on',A.perspective); localStorage.setItem('dap',A.perspective?'1':'0'); toast(A.perspective?'🔲 Perspective fix on':'🔲 Perspective fix off','inf'); }
+
+// ═══════════════════════════════════════════════════
+// TOAST & HAPTIC
+// ═══════════════════════════════════════════════════
+function toast(msg,type='inf'){
+  const c=g('toasts'), t=document.createElement('div');
+  t.className=`toast ${type}`; t.textContent=msg; c.appendChild(t);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),280);},3000);
+}
+function haptic(){ try{navigator.vibrate&&navigator.vibrate(12);}catch(e){} }
+
+// ═══════════════════════════════════════════════════
+// UTIL
+// ═══════════════════════════════════════════════════
+const g=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// Modal backdrop close
+g('db-modal').addEventListener('click',function(e){ if(e.target===this) closeDbModal(); });
+g('save-bg').addEventListener('click',function(e){ if(e.target===this&&!A.saving) closeSaveSheet(); });
+
+// Prevent iOS bounce scroll
+document.addEventListener('touchmove',e=>{ if(e.target===document.body) e.preventDefault(); },{passive:false});
+
+init();
+</script>
+</body>
+</html>
